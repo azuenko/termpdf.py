@@ -84,6 +84,8 @@ class Config:
         #self.KITTYCMD = 'kitty --single-instance --instance-group=1' # open notes in a new OS window
         self.KITTYCMD = 'kitty @ new-window' # open notes in split kitty window
         self.TINT_COLOR = 'antiquewhite2'
+        self.TINT_BLACK = None
+        self.TINT_WHITE = None
         self.URL_BROWSER_LIST = [
             'gnome-open',
             'gvfs-open',
@@ -114,6 +116,53 @@ class Config:
                 prefs = json.load(f)
             for key in prefs:
                 setattr(self, key, prefs[key])
+
+    def load_kitty_colors(self):
+        tint_black = os.environ.get('TINT_BLACK')
+        tint_white = os.environ.get('TINT_WHITE')
+        if tint_black and tint_white:
+            try:
+                self.TINT_BLACK = int(tint_black, 0)
+                self.TINT_WHITE = int(tint_white, 0)
+                return
+            except ValueError:
+                pass
+
+        if self.TINT_BLACK is not None and self.TINT_WHITE is not None:
+            try:
+                if isinstance(self.TINT_BLACK, str):
+                    self.TINT_BLACK = int(self.TINT_BLACK, 0)
+                if isinstance(self.TINT_WHITE, str):
+                    self.TINT_WHITE = int(self.TINT_WHITE, 0)
+                return
+            except ValueError:
+                self.TINT_BLACK = None
+                self.TINT_WHITE = None
+
+        kitty_conf = os.path.expanduser(
+            os.path.join(os.getenv("XDG_CONFIG_HOME") or "~/.config", 'kitty', 'kitty.conf')
+        )
+        if not os.path.exists(kitty_conf):
+            return
+
+        bg = None
+        fg = None
+        try:
+            with open(kitty_conf, 'r', encoding='utf-8', errors='replace') as f:
+                for line in f:
+                    if m := re.match(r'^background\s+#(\S+)\s*$', line):
+                        bg = m.group(1)
+                    elif m := re.match(r'^foreground\s+#(\S+)\s*$', line):
+                        fg = m.group(1)
+        except OSError:
+            return
+
+        if bg and fg:
+            try:
+                self.TINT_BLACK = int(bg, 16)
+                self.TINT_WHITE = int(fg, 16)
+            except ValueError:
+                pass
 
 class Buffers:
     def __init__(self):
@@ -665,10 +714,9 @@ class Document(fitz.Document):
                 # pix.tint_with(red, blue, green)
                 # tinting disabled due to unresolved bug
 
-            if (tint_black := os.environ.get('TINT_BLACK')) \
-            and (tint_white := os.environ.get('TINT_WHITE')):
+            if config.TINT_BLACK is not None and config.TINT_WHITE is not None:
                 # pix.tint_with(0X001F2B, 0xFFFFFF)
-                pix.tint_with(int(tint_black, 0), int(tint_white, 0))
+                pix.tint_with(config.TINT_BLACK, config.TINT_WHITE)
 
             # build cmd to send to kitty
             cmd = {'i': p + 1, 't': 'd', 's': pix.width, 'v': pix.height}
@@ -1792,6 +1840,7 @@ def view(file_change,doc):
 # config is global
 config = Config()
 config.load_config_file()
+config.load_kitty_colors()
 if not config.URL_BROWSER:
     config.browser_detect()
 # buffers list is global

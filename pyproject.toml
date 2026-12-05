@@ -1,23 +1,24 @@
-[tool.poetry]
-name = "termpdf-py"
+[project]
+name = "termpdf"
 version = "0.1.0"
 description = ""
-authors = ["Your Name <you@example.com>"]
+authors = [{ name = "Your Name", email = "you@example.com" }]
+requires-python = ">=3.15,<3.16"
 readme = "README.md"
-packages = [{include = "termpdf"}]
+dependencies = [
+    "pymupdf>=1.21.1,<2",
+    "pdfrw>=0.4,<0.5",
+    "pyperclip>=1.8.2,<2",
+    "pybtex>=0.24.0,<0.25",
+    "pynvim>=0.4.3,<0.5",
+    "roman>=3.3,<4",
+    "pagelabels>=1.2.0,<2",
+    "setuptools>=75.8.0,<76",
+]
 
-[tool.poetry.dependencies]
-python = "~3.15"
-pymupdf = "^1.21.1"
-pdfrw = "^0.4"
-pyperclip = "^1.8.2"
-pybtex = "^0.24.0"
-pynvim = "^0.4.3"
-roman = "^3.3"
-pagelabels = "^1.2.0"
-setuptools = "^75.8.0"
-
+[project.scripts]
+termpdf = "termpdf.__main__:main"
 
 [build-system]
-requires = ["poetry-core"]
-build-backend = "poetry.core.masonry.api"
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"
